@@ -1,0 +1,128 @@
+/* Spring Waterfalls. Dates, departure times and stops come from data.js (built by layers.py). All times Eastern Daylight. */
+const $=id=>document.getElementById(id),T=window.TRIP,DAYS=T.days,MIN=6e4,OFF='-04:00';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:k=>{try{return localStorage.getItem('sw-'+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('sw-'+k):localStorage.setItem('sw-'+k,v)}catch(e){}}};
+// ?now=2027-05-06T13:00 pretends it's that time (Eastern), to try the page before the trip
+const q=new URLSearchParams(location.search).get('now')||'',sim=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(q)?q:null,skew=sim?new Date(sim+':00'+OFF)-Date.now():0,now=()=>Date.now()+skew;
+const TZ={timeZone:'America/New_York'},hm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',...TZ}),r5=t=>hm(Math.round(t/(5*MIN))*5*MIN);
+const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60);return[h&&h+' h',(m%60||!h)&&m%60+' min'].filter(Boolean).join(' ')};
+const ymd=t=>new Date(t).toLocaleDateString('en-CA',TZ),wd=(d,o={weekday:'long'})=>new Date(d.date+'T12:00:00'+OFF).toLocaleDateString('en-US',{...o,...TZ});
+if(sim){$('practice').hidden=false;$('ptime').textContent=new Date(now()).toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',...TZ})}
+
+/* geometry and the plan for each day */
+const hv=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
+DAYS.forEach(d=>{const c=d.route,u=[0];for(let i=1;i<c.length;i++)u.push(u[i-1]+hv(c[i-1],c[i]));const a=d.id==='wed'?3:0,z=d.id==='sun'?d.total-3:d.total,k=(z-a)/u[u.length-1];d.mi=u.map(x=>a+x*k);d.end=d.plan[d.plan.length-1][1]});
+const where=(d,p,from=0)=>{let b=1e9,m=0;const k=Math.cos(p[1]*Math.PI/180);for(let j=1;j<d.route.length;j++){if(d.mi[j]<from)continue;const a=d.route[j-1],c=d.route[j],x=(c[0]-a[0])*k,y=c[1]-a[1],u=(p[0]-a[0])*k,v=p[1]-a[1],t=Math.max(0,Math.min(1,(u*x+v*y)/(x*x+y*y||1))),h=Math.hypot(u-t*x,v-t*y)*69.1;if(h<b){b=h;m=d.mi[j-1]+(d.mi[j]-d.mi[j-1])*t}}return{off:b,mi:m}};
+const minAt=(d,mi)=>{const P=d.plan;for(let i=1;i<P.length;i++){const[a,s]=P[i-1],[b,e]=P[i];if(b>=mi)return b>a?s+(e-s)*Math.max(0,mi-a)/(b-a):s}return d.end};
+const miAt=(d,m)=>{const P=d.plan;if(m<=0)return 0;for(let i=1;i<P.length;i++){const[a,s]=P[i-1],[b,e]=P[i];if(e>=m)return e>s?a+(b-a)*(m-s)/(e-s):b}return d.total};
+const start=d=>{const v=store.get('left-'+d.id);return+new Date(`${d.date}T${/^\d\d:\d\d$/.test(v||'')?v:d.start}:00${OFF}`)};
+let rows=[],gps=null;
+// the best clue wins: this phone's position, then the last check-in, then the clock
+function trip(){const t=now(),d=DAYS.find(x=>x.date===ymd(t));if(!d)return{t,phase:t<start(DAYS[0])?'before':'after'};
+ let a={mi:0,t:start(d),by:'plan'};const L=rows.filter(r=>ymd(r.created_at)===d.date).pop();
+ // Friday's loop passes the same roads twice, so look near where the plan says we are
+ const near=(p,at)=>{const w=where(d,p,Math.max(0,miAt(d,(at-start(d))/MIN)-60));const s=d.stops.find(s=>Math.abs(s.mi-w.mi)<1.5);return{...w,mi:s?s.mi:w.mi}};
+ if(L){const at=+new Date(L.created_at),w=near([L.lon,L.lat],at);if(w.off<12&&at>=start(d)-36e5*3)a={mi:w.mi,t:at,by:'check-in'}}
+ if(gps&&t-gps.t<20*MIN){const w=near(gps.p,t);if(w.off<12&&(t>=start(d)||w.mi>8))a={mi:w.mi,t:gps.t,by:'gps'}}
+ const base=a.t-minAt(d,a.mi)*MIN,go=a.by!=='plan'||t>=a.t,mi=go?miAt(d,(t-base)/MIN):0;
+ return{t,phase:!go?'morning':mi>=d.total-1?'in':'road',d,mi,base,by:a.by,at:m=>base+minAt(d,m)*MIN,late:(base-start(d))/MIN}}
+const nextDay=t=>DAYS.find(d=>start(d)>t);
+
+/* clock */
+function clock(){const s=trip(),dl=[];let h,edit=null;
+ if(s.phase==='before'){const d=DAYS[0],n=Math.round((Date.parse(d.date)-Date.parse(ymd(s.t)))/864e5);h=n>1?`${n} days to go`:n===1?'We leave tomorrow':'Today’s the day';dl.push(['Leaving',`${wd(d,{weekday:'long',month:'long',day:'numeric'})}, ${hm(start(d))}`],['First falls',`Valley Falls, about ${r5(start(d)+minAt(d,d.stops.find(x=>x.k==='falls').mi)*MIN)}`],['The loop',`${DAYS.reduce((a,x)=>a+x.total,0).toLocaleString('en-US')} miles over five days`]);edit=d}
+ else if(s.phase==='after')h='Home, with wet boots';
+ else{const d=s.d;edit=d;if(s.phase==='morning'){h=`${wd(d)}: ${d.from} to ${d.to===d.from?'the falls and back':d.to}`;dl.push(['Leaving',hm(start(d))],['First stop',`${d.stops[0].n}, about ${r5(s.at(d.stops[0].mi))}`])}
+  else if(s.phase==='in'){const n=nextDay(s.t);h=n?`In ${d.to} for the night`:'Home, with wet boots';if(n)dl.push(['Tomorrow',`${n.from} to ${n.to===n.from?'the falls and back':n.to}, ${hm(start(n))}`])}
+  else{const on=d.stops.find(x=>Math.abs(x.mi-s.mi)<.5),nx=d.stops.find(x=>x.mi>s.mi+.5);h=on?on.n:nx?`Next: ${nx.n}`:`On the way to ${d.to}`;if(on)dl.push(['Leave by',r5(s.at(on.mi)+on.min*MIN)]);if(nx)dl.push([on?'Then':'Arriving',on?`${nx.n}, about ${r5(s.at(nx.mi)+0)}`:`about ${r5(s.at(nx.mi))}`]);dl.push([d.to,`about ${r5(s.base+d.end*MIN)}, ${Math.round(d.total-s.mi)} miles`]);
+   if(Math.abs(s.late)>=10)dl.push(['Against the plan',`${dur(Math.abs(s.late))} ${s.late>0?'behind':'ahead'}`]);dl.push(['Based on',{plan:'the plan','check-in':'the last check-in',gps:'where this phone is'}[s.by]])}}
+ $('c1').textContent=h;$('c2').innerHTML=dl.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('');$('cl').hidden=!edit;
+ if(edit){$('cll').textContent=`Leave ${wd(edit)} at`;const i=$('left');i.dataset.d=edit.id;if(document.activeElement!==i)i.value=store.get('left-'+edit.id)||edit.start;$('lreset').hidden=!store.get('left-'+edit.id)}
+ document.querySelectorAll('[data-t]').forEach(e=>{const[i,m]=e.dataset.t.split('|'),d=DAYS[i];e.textContent=r5((s.d===d?s.base:start(d))+(m==='end'?d.end:m<0?0:minAt(d,+m))*MIN)});
+ document.querySelectorAll('.day').forEach(e=>e.classList.toggle('today',!!s.d&&e.id==='d-'+s.d.id))}
+$('left').onchange=e=>{const i=e.target;if(i.value){store.set('left-'+i.dataset.d,i.value);clock()}};$('lreset').onclick=()=>{store.set('left-'+$('left').dataset.d,null);clock()};
+
+/* the five days. Each row: stop index, 'go', 'end', or a fixed time as text */
+const TX={
+ wed:{t:'Louisville to Davis',p:'The long one: about eight hours of driving, with a waterfall before dinner.',r:[['go','Leave Louisville','I-64 east, with coffee and something easy for breakfast.'],[0,'Morning stop near Lexington','Fifteen minutes to stretch.'],[1,'Early lunch and gas near Charleston','Lunch and a full tank, then I-79 north.'],[2,'Valley Falls State Park','The Tygart Valley River drops over wide sandstone ledges. The falls are a short walk from the parking lot, down one steep bit. Free, open 7 AM to sunset. Rocks are slick after rain.'],['end','Davis','Check in, walk William Avenue, dinner at Milo’s, then a taproom porch if there’s energy left.']]},
+ thu:{t:'Blackwater, Elakala and Thomas',p:'Two waterfalls before lunch, an artsy little town, then south through the mountains.',r:[['go','Slow morning in Davis','Coffee first. The park is five minutes away.'],[0,'Blackwater Falls and Elakala Falls','Blackwater is a 57-foot drop in amber water, with 200-plus steps down to it or the short paved Gentle Trail to an overlook. Elakala tumbles under a wooden footbridge near the lodge. If the sky is clear, add Lindy Point for the canyon view.'],[1,'Thomas','Galleries and shops along Front Street, coffee at TipTop.'],[2,'Elkins','A short break before the last two hours.'],['end','Fayetteville','Two nights here. Unpack, wander Court Street, then dinner at Secret Sandwich Society.']]},
+ fri:{t:'Three falls around the gorge',p:'A loop of about 94 miles, back by mid-afternoon.',r:[['go','Leave Fayetteville','Fill the tank and pack a picnic. Signal is thin all day.'],[0,'Cathedral Falls','About 60 feet, in a mossy bowl right off US 60. Twenty minutes is plenty.'],[1,'Glade Creek Grist Mill, Babcock State Park','The famous mill with cascades beside it. Morning light is kind to it, and it’s the photo you’ll frame.'],[2,'Glade Creek Falls','Near Prince: gravel road along the river, then about a mile’s walk each way on an old rail grade. Use the lower trailhead, not the upper one.','<b>Check first.</b> The park has the access road closed through March 2027. If it’s still closed, spend the time at Babcock or the Grandview overlook.'],['end','Back in Fayetteville','A free evening: a rest, a brewery porch, pizza at Pies & Pints, or sunset at Long Point if you want one more walk.']]},
+ sat:{t:'Over the mountains to Asheville',p:'Pretty interstate, a long stop at Sierra Nevada, then a night in the city.',r:[['8:15 AM','New River Gorge Bridge','The Canyon Rim overlook, ten minutes from town, before you leave.'],['go','Leave Fayetteville','I-77 south, then I-81 and I-26 over Sams Gap.'],[0,'Lunch and gas near Wytheville','Right where I-77 meets I-81.'],[1,'Sierra Nevada, Mills River','The brewery’s East Coast home, about 17 miles south of downtown. Two hours for a beer, the grounds and a tour if one fits.'],['end','Asheville','Check in, then a beer in the South Slope.'],['6:30 PM','Dinner at Posana','1 Biltmore Ave. Reserve ahead.']]},
+ sun:{t:'Brunch, then home',p:'Mother’s Day. Brunch first, then about six hours home.',r:[['10:00 AM','Brunch at Posana, Biltmore Park','It opens at 10. Reserve early for today.'],['go','Leave Asheville','I-40 west is one lane each way through the Pigeon River Gorge. Check it before you go; I-26 to I-81 is the way around.'],[0,'Gas near Knoxville','Then I-75 north over Jellico Mountain.'],[1,'Break near Berea','Last stretch before Lexington and I-64.'],['end','Louisville','Home in time for supper.']]}};
+$('dl').innerHTML=DAYS.map((d,i)=>{const x=TX[d.id];return`<article class="day" id="d-${d.id}"><header><div class="d">${wd(d,{weekday:'long',month:'long',day:'numeric'})}</div><h3>${x.t}</h3><p>${x.p}</p><p class="small" style="margin-top:8px">${d.total} miles</p><p class="wx" data-wx="${d.id}"></p></header><ol class="tl">${x.r.map(r=>{const s=typeof r[0]==='number'?d.stops[r[0]]:null;return`<li class="${s?.k||''}"><time${s?` data-t="${i}|${s.mi}"`:r[0]==='go'?` data-t="${i}|-1"`:r[0]==='end'?` data-t="${i}|end"`:''}>${s||r[0]==='go'||r[0]==='end'?'':r[0]}</time><div><h3>${r[1]}</h3><p>${r[2]}</p>${r[3]?`<p class="note">${r[3]}</p>`:''}</div></li>`}).join('')}</ol></article>`}).join('');
+
+/* forecast: the Weather Service only looks about a week ahead */
+const WX={wed:['Davis','PBZ/103,9'],thu:['Davis','PBZ/103,9'],fri:['Fayetteville','RLX/82,56'],sat:['Asheville','GSP/56,75'],sun:['Asheville','GSP/56,75']};
+function weather(){const e=id=>document.querySelector(`[data-wx=${id}]`),days=Math.ceil((Date.parse(DAYS[0].date)-Date.now())/864e5);
+ if(days>7){DAYS.forEach(d=>e(d.id).textContent='');e('wed').textContent='Forecasts appear here about a week before.';return}
+ [...new Set(Object.values(WX).map(x=>x[1]))].forEach(async g=>{const mine=DAYS.filter(d=>WX[d.id][1]===g);try{const r=await fetch(`https://api.weather.gov/gridpoints/${g}/forecast`);if(!r.ok)throw 0;const p=(await r.json()).properties.periods;mine.forEach(d=>{const x=p.find(x=>x.isDaytime&&x.startTime.startsWith(d.date)),n=p.find(x=>!x.isDaytime&&x.startTime.startsWith(d.date));e(d.id).textContent=x?`${WX[d.id][0]}: ${x.shortForecast}, high ${x.temperature}°F${n?`, low ${n.temperature}°F`:''}`:''})}catch(_){mine.forEach(d=>e(d.id).textContent='Forecast isn’t loading right now.')}})}
+
+/* USGS river gauges */
+const GAUGE=[['03057000','Tygart River, below Valley Falls'],['03066000','Blackwater River at Davis'],['03185400','New River at Thurmond']];
+async function rivers(){const g=await Promise.all(GAUGE.map(async x=>{try{const r=await fetch(`https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-${x[0]}&parameter_code=00060`);if(!r.ok)throw 0;const p=(await r.json()).features[0].properties;return{n:x[1],v:+p.value,t:+new Date(p.time)}}catch(e){return{n:x[1]}}}));
+ $('flow').innerHTML=g.map(x=>`<dt>${x.n}</dt><dd>${x.t&&Date.now()-x.t<864e5?Math.round(x.v).toLocaleString('en-US')+' cu ft/s':'No reading'}</dd>`).join('');const t=Math.max(...g.map(x=>x.t||0));$('flownote').innerHTML=t?`U.S. Geological Survey, read ${new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',...TZ})}.`:'The gauges aren’t answering right now.'}
+
+/* live traffic for today's drive */
+const tt=u=>fetch('https://api.tomtom.com/'+u+'key='+encodeURIComponent(window.TT_KEY)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const ptAt=(d,m)=>{let i=d.mi.findIndex(x=>x>=m);if(i<0)i=d.route.length-1;return[d.route[i][1],d.route[i][0]]};
+const LINKS={wed:'<a href="https://goky.ky.gov/">GoKY</a>, <a href="https://wv511.org/">WV 511</a>',thu:'<a href="https://wv511.org/">WV 511</a>',fri:'<a href="https://wv511.org/">WV 511</a>',sat:'<a href="https://wv511.org/">WV 511</a>, <a href="https://511.vdot.virginia.gov/">Virginia 511</a>, <a href="https://drivenc.gov/">DriveNC</a>',sun:'<a href="https://drivenc.gov/">DriveNC</a>, <a href="https://smartway.tn.gov/">SmartWay</a>, <a href="https://goky.ky.gov/">GoKY</a>'};
+let run=0;async function traffic(){const s=trip(),me=++run,R=$('road'),put=(h,p,x='')=>R.innerHTML=`<h2>${h}</h2><p>${p}</p>${x}`;
+ if(s.phase==='before')return put('Roads and traffic','Live drive times and crash reports show up here each travel day.');
+ if(s.phase==='after')return put('Roads and traffic','No more roads to check.');
+ if(s.phase==='in')return put('Parked for the night','Traffic starts again tomorrow.');
+ const d=s.d,foot=`<p class="small" style="margin-top:10px">State road maps: ${LINKS[d.id]}.</p>`;
+ if(!window.TT_KEY||sim)return put('Today’s roads',sim?'Live traffic is off in practice mode.':'Live drive times aren’t set up.',foot);
+ try{const via=d.stops.filter(x=>x.mi>s.mi+2).map(x=>ptAt(d,x.mi)),pts=[ptAt(d,s.mi),...via,ptAt(d,d.total)],ahead=d.route.filter((c,i)=>d.mi[i]>=s.mi&&d.mi[i]<=s.mi+75),F=encodeURIComponent('{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,delay,from,to}}}');
+  const box=[Math.min(...ahead.map(p=>p[0]))-.02,Math.min(...ahead.map(p=>p[1]))-.02,Math.max(...ahead.map(p=>p[0]))+.02,Math.max(...ahead.map(p=>p[1]))+.02].map(x=>x.toFixed(3)).join(',');
+  const[a,b]=await Promise.allSettled([tt(`routing/1/calculateRoute/${pts.map(p=>p.map(x=>x.toFixed(4)).join(',')).join(':')}/json?traffic=true&travelMode=car&routeRepresentation=summaryOnly&`),tt(`traffic/services/5/incidentDetails?bbox=${box}&fields=${F}&language=en-US&timeValidityFilter=present&`)]);if(me!==run)return;
+  if(a.status==='rejected'&&b.status==='rejected')throw 0;let h='Today’s roads',p='Drive time isn’t available right now.';
+  if(a.value){const r=a.value.routes[0].summary,w=(r.trafficDelayInSeconds||0)/60;h=w>=10?`About ${dur(w)} of delay ahead`:'Roads look clear ahead';p=`${dur(r.travelTimeInSeconds/60)} of driving left to ${d.to}, not counting stops.`}
+  const L=(b.value?.incidents||[]).map(f=>{const g=f.geometry.coordinates,c=f.geometry.type==='Point'?g:g[g.length>>1],w=where(d,c,s.mi),x=f.properties,k={1:'Crash',8:'Road closed',11:'Flooding'}[x.iconCategory]||(x.iconCategory===6&&x.magnitudeOfDelay>=2?'Heavy traffic':null);return k&&w.off<.4&&w.mi>=s.mi-1?{k,mi:w.mi,x}:null}).filter(Boolean).sort((a,b)=>a.mi-b.mi).slice(0,5);
+  put(h,p,(L.length?`<ul>${L.map(i=>`<li><b>${i.k}</b> about ${Math.max(1,Math.round(i.mi-s.mi))} miles ahead${i.x.from?`, near ${esc(i.x.from)}`:''}${i.x.delay?`, ${Math.round(i.x.delay/60)} min of delay`:''}</li>`).join('')}</ul>`:b.value?'<p class="small" style="margin-top:8px">No crashes or closures reported in the next 75 miles.</p>':'')+foot)
+ }catch(e){if(me===run)put('Today’s roads','Live drive times aren’t available right now.',foot)}}
+
+/* map */
+const SB='https://trpfvlxoxsprjzenuhti.supabase.co/rest/v1/rpc/',KEY='sb_publishable_bCCBqRlktzqNmxtHXv2gRQ_NBcW0Qgr',rpc=(f,b)=>fetch(SB+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});
+if(window.L){
+const ll=c=>[c[1],c[0]],el=$('map'),map=L.map('map',{scrollWheelZoom:false,zoomSnap:.25,minZoom:5,maxZoom:13,maxBounds:T.bounds,maxBoundsViscosity:1});
+map.attributionControl.setPrefix(false).addAttribution('AWS Terrain Tiles · Natural Earth · © OpenStreetMap contributors');L.control.scale({metric:false,position:'bottomright'}).addTo(map);
+map.createPane('flow').style.zIndex=450;map.createPane('live').style.zIndex=640;
+const add=x=>x.addTo(map),lbl=(la,lo,t,c='')=>add(L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl '+c,html:/left/.test(c)?`<span>${t}</span>`:t,iconSize:/left/.test(c)?[0,0]:null,iconAnchor:[/left/.test(c)?14:/st/.test(c)?0:-14,10]})}));
+add(L.imageOverlay('terrain-spring.webp',T.bounds));
+T.lakes.forEach(l=>add(L.polygon(l.map(ll),{color:'#5fa3b8',weight:1,fillColor:'#9fcbd6',fillOpacity:1,interactive:false})));T.rivers.forEach(r=>add(L.polyline(r.c.map(ll),{color:'#5fa3b8',weight:1.8,opacity:.8,interactive:false})));
+T.states.forEach(a=>add(L.polyline(a.map(ll),{color:'#4f6d7c',weight:1.8,opacity:.6,dashArray:'2 6',lineCap:'round',interactive:false})));T.roads.forEach(r=>add(L.polyline(r.c.map(ll),{color:'#fff',weight:2,opacity:.65,interactive:false})));
+const COL={wed:'#b02a63',thu:'#2b7c8b',fri:'#d08a12',sat:'#6a4fa0',sun:'#3f7a3c'};
+DAYS.forEach(d=>add(L.polyline(d.route.map(ll),{color:'#fff',weight:8,opacity:.85,interactive:false})));
+DAYS.forEach(d=>add(L.polyline(d.route.map(ll),{color:COL[d.id],weight:4.5}).bindTooltip(`${wd(d)}: ${d.from} to ${d.to}`,{sticky:true})));
+[['Kentucky',37.35,-85.6],['West Virginia',38.75,-80.75],['Virginia',37.5,-79.2],['Tennessee',35.7,-85.6],['North Carolina',35.65,-80.4],['Ohio',39.45,-82.9]].forEach(a=>lbl(a[1],a[2],a[0],'st'));
+[['Louisville',38.2527,-85.7585,'big left'],['Lexington',38.0406,-84.5037,'sm'],['Charleston',38.3498,-81.6326,'sm left'],['Elkins',38.9259,-79.8467,'sm left'],['Wytheville',36.9485,-81.0848,'sm'],['Sierra Nevada',35.4306,-82.5535,'sm'],['Knoxville',35.9606,-83.9207,'sm left'],['Berea',37.5687,-84.2963,'sm']].forEach(p=>{add(L.circleMarker([p[1],p[2]],{radius:3.5,color:'#17433f',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}));lbl(p[1],p[2],p[0],p[3])});
+const pin=(la,lo,s,c,t,h)=>add(L.marker([la,lo],{title:t,zIndexOffset:c?500:0,icon:L.divIcon({className:'',html:`<div class="pin ${c}"><b>${s}</b></div>`,iconSize:[32,32],iconAnchor:[16,34],popupAnchor:[0,-30]})}).bindPopup(`<b>${t}</b><br>${h}`));
+[[39.3867,-80.0877,'Valley Falls','Wednesday'],[39.1105,-79.4835,'Blackwater Falls','Thursday'],[39.1066,-79.4975,'Elakala Falls','Thursday'],[38.1536,-81.1795,'Cathedral Falls','Friday'],[37.9796,-80.9465,'Glade Creek Grist Mill','Friday, Babcock State Park'],[37.829,-81.013,'Glade Creek Falls','Friday, if the road is open']].forEach((f,i)=>pin(f[0],f[1],i+1,'',f[2],f[3]));
+[[39.129,-79.465,'Davis','Wednesday night',''],[38.0529,-81.104,'Fayetteville','Thursday and Friday nights','left'],[35.5951,-82.5515,'Asheville','Saturday night','']].forEach(n=>{pin(n[0],n[1],'☾','night',n[2],n[3]);lbl(n[0],n[1],n[2],'big '+n[4])});
+const V={all:null,Davis:[[38.95,-80.2],[39.45,-79.3]],Gorge:[[37.75,-81.3],[38.22,-80.8]],Asheville:[[35.3,-83.3],[36.2,-82.2]]},go=(k,a=true)=>map.fitBounds(V[k]||L.latLngBounds(DAYS.flatMap(d=>d.route.map(ll))),{padding:[16,16],animate:a});
+let touched=false;['pointerdown','keydown'].forEach(e=>el.addEventListener(e,()=>touched=true,{passive:true}));
+$('zoom').innerHTML=Object.keys(V).map(k=>`<button data-z="${k}">${k==='all'?'Whole loop':k}</button>`).join('');$('zoom').onclick=e=>{const b=e.target.closest('[data-z]');if(b){touched=true;go(b.dataset.z)}};
+const zc=()=>el.classList.toggle('lo',map.getZoom()<7);map.on('zoomend',zc);go('all',false);zc();map.on('click',()=>map.scrollWheelZoom.enable());el.addEventListener('mouseleave',()=>map.scrollWheelZoom.disable());
+new ResizeObserver(()=>{map.invalidateSize({animate:false});if(!touched)go('all',false)}).observe(el);
+const say=t=>$('mapmsg').textContent=t;
+let flow=null;const bF=$('b-flow');bF.hidden=!window.TT_KEY;bF.onclick=()=>{if(flow){flow.remove();flow=null;bF.setAttribute('aria-pressed','false');say('');return}
+ let good=0,bad=0;flow=L.tileLayer('https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?tileSize=256&key='+encodeURIComponent(window.TT_KEY),{pane:'flow',opacity:.9,attribution:'Traffic © TomTom'}).on('tileload',()=>good++).on('tileerror',()=>{if(!good&&++bad===3)say('Traffic colors aren’t available right now.')}).addTo(map);bF.setAttribute('aria-pressed','true');say('Green is moving, yellow is slow, red is very slow.')};
+/* this phone's position: used only here. Only today's remaining route goes to the traffic service. */
+let watch=null,mk=null,first;const bM=$('b-me'),off=()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;mk?.remove();mk=null;gps=null;bM.setAttribute('aria-pressed','false');bM.textContent='Show where I am'};
+bM.onclick=()=>{if(watch!==null){off();say('');clock();return}if(!navigator.geolocation)return say('This browser can’t share its location.');first=true;bM.setAttribute('aria-pressed','true');bM.textContent='Hide where I am';say('Finding you…');
+ watch=navigator.geolocation.watchPosition(p=>{const c=[p.coords.latitude,p.coords.longitude];gps={p:[c[1],c[0]],t:now()};mk?mk.setLatLng(c):mk=L.marker(c,{pane:'live',keyboard:false,icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);say('You’re the blue dot. Your position isn’t saved.');clock();if(first){first=false;touched=true;if(L.latLngBounds(T.bounds).contains(c))map.setView(c,Math.max(map.getZoom(),9));else say('You’re outside this map.')}},e=>{if(e.code===1){off();say('Location is blocked for this site. Allow it in your browser’s settings, then try again.')}else say('Still looking for a signal…')},{enableHighAccuracy:true,maximumAge:15000,timeout:30000})};
+/* check-ins: hidden until the database script has been run */
+const trail=L.layerGroup().addTo(map);let ckOn=false,lastId='';const bC=$('b-check'),form=$('ckform'),code=$('ck-code'),msg=(t,b)=>{$('ck-msg').textContent=t;$('ck-msg').className=b?'bad':''};
+async function load(){try{const r=await rpc('sw_trail',{});if(r.status===404)return;if(!r.ok)throw 0;const j=await r.json();ckOn=true;setup();if(sim)return;rows=j;trail.clearLayers();if(!rows.length)return;
+ L.polyline(rows.map(x=>[x.lat,x.lon]),{pane:'live',color:'#17433f',weight:3,dashArray:'2 7',interactive:false}).addTo(trail);
+ const when=t=>new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',...TZ});rows.forEach(x=>L.marker([x.lat,x.lon],{pane:'live',title:'Check-in',icon:L.divIcon({className:'',html:'<div class="ckdot"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).bindPopup(`<b>${when(x.created_at)}</b>${x.note?'<br>“'+esc(x.note)+'”':''}`).addTo(trail));
+ const l=rows[rows.length-1];$('seen').textContent=`Last check-in: ${when(l.created_at)}${l.note?': “'+l.note+'”':''}`;clock();if(l.created_at!==lastId){if(lastId)traffic();lastId=l.created_at}}catch(e){if(ckOn)$('seen').textContent='Couldn’t load check-ins right now.'}}
+const setup=()=>{const h=location.hash==='#setup';bC.hidden=!ckOn||!(store.get('code')||h);if(ckOn&&h&&form.hidden){bC.click();msg('Enter the check-in code once to set up this phone.');form.scrollIntoView({block:'center'})}};addEventListener('hashchange',setup);
+bC.onclick=()=>{form.hidden=false;code.hidden=!!store.get('code');msg('')};$('ck-cancel').onclick=()=>form.hidden=true;
+form.onsubmit=e=>{e.preventDefault();const c=(store.get('code')||code.value).trim().toUpperCase();if(!c)return msg('Enter the check-in code first.',1);if(!navigator.geolocation)return msg('This browser can’t share its location.',1);$('ck-send').disabled=true;msg('Getting your location…');const end=()=>$('ck-send').disabled=false;
+ navigator.geolocation.getCurrentPosition(async p=>{try{const r=await rpc('sw_checkin',{p_code:c,p_lat:p.coords.latitude,p_lon:p.coords.longitude,p_note:$('ck-note').value}),j=await r.json().catch(()=>({}));
+  if(!r.ok){const m=String(j.message||'');if(/bad code/.test(m)){store.set('code',null);code.hidden=false;throw Error('That code didn’t work. Check it and try again.')}if(/wait a minute|outside/.test(m)){store.set('code',c);code.hidden=true}throw Error(/wait a minute/.test(m)?'There was a check-in less than a minute ago, so you’re covered.':/outside/.test(m)?'This phone is set up, but it’s outside the trip area right now.':'Check-in failed. Try again in a moment.')}
+  store.set('code',c);code.hidden=true;$('ck-note').value='';if(location.hash==='#setup')history.replaceState(null,'',location.pathname);msg('Checked in.');await load();setTimeout(()=>form.hidden=true,4000)}catch(x){msg(x instanceof TypeError?'No connection. Try again when you have signal.':x.message,1)}finally{end()}},x=>{end();msg(x.code===1?'Location is blocked for this site. Allow it, then try again.':'Couldn’t get your location. Try again.',1)},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})};
+load();setInterval(load,120000);
+}else $('map').textContent='The map couldn’t load. Check your connection and refresh.';
+clock();weather();rivers();traffic();setInterval(clock,20000);setInterval(()=>{if(!document.hidden){traffic();rivers()}},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock()});

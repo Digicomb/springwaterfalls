@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#17433f">
+<title>Spring Waterfalls</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 6Q84 52 84 66a34 30 0 0 1-68 0Q16 52 50 6z' fill='%233f8f9c'/></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,400;0,700;0,800;1,400&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f7faf4;--card:#fff;--ink:#17433f;--mute:#4d6b66;--rose:#b02a63;--leaf:#4f8a4b;--water:#2b7c8b;--mist:#dcebe6;--bloom:#f6dbe6;--sun:#f4d471;--rule:#cfdfd6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,92px);letter-spacing:-.02em;line-height:1}
+h2{font-size:clamp(29px,4vw,42px);margin-bottom:10px}h3{font-size:22px;margin-bottom:4px}
+p{margin:0}a{color:var(--water);text-underline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+section.wrap{padding-block:clamp(36px,5vw,60px)}section.tight{padding-top:0}
+.lead{max-width:66ch;margin-bottom:20px}.small{font-size:15px;color:var(--mute)}.bad{color:var(--rose)}
+.hero{position:relative;height:clamp(420px,46vw,600px);overflow:hidden;background:#dfeaf0}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;padding-top:clamp(44px,6vw,76px)}
+.hero p{font-size:clamp(18px,1.9vw,22px);margin-top:14px;max-width:25em}
+nav{position:sticky;top:0;z-index:1100;background:var(--ink)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:12px;white-space:nowrap}nav a:hover{color:var(--sun)}
+.btn,.seg button{font:700 16px Mulish,sans-serif;min-height:46px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.go{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff}.btn:disabled{opacity:.6}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;padding:0 13px;font-size:15px}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--rose);outline-offset:2px}.seg button:focus-visible{outline-offset:-4px}
+#practice{background:var(--sun);padding:8px 0;font-weight:700}
+.now{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.clock{background:var(--ink);color:#fff;border-radius:18px;padding:26px}.clock .big{font-size:clamp(27px,3.4vw,38px)}
+.clock dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0 14px}.clock dt{color:#b9d4cd}.clock dd{margin:0;font-weight:700}
+.clock label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#b9d4cd;font-size:15px}
+.clock input{font:700 17px Mulish,sans-serif;min-height:44px;border-radius:8px;border:0;padding:0 10px;color:var(--ink);background:#fff}
+.clock button{background:none;border:0;color:var(--sun);font:700 15px Mulish,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
+.panel{background:var(--mist);border-radius:18px;padding:26px}.panel h2{font-size:28px}
+#road{grid-column:1/-1;background:var(--card);border:2px solid var(--rule)}#road ul{margin:10px 0 0;padding-left:20px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;margin:10px 0 0}.flow dt{font-weight:700}.flow dd{margin:0;text-align:right}
+#map{height:min(68vh,640px);border-radius:18px;border:2px solid var(--ink);background:#dfeabf;isolation:isolate}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}#mapmsg:not(:empty){margin-top:10px}
+.lbl{white-space:nowrap;font:800 13px Mulish,sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
+.lbl.st{font:400 19px "Young Serif",serif;color:#4f6d7c}.lbl.big{font-size:15px}.lo .lbl.sm{display:none}
+.lbl.left span{position:absolute;right:0;top:0}
+.pin{display:grid;place-items:center;width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--water);color:#fff;border:2.5px solid #fff;box-shadow:0 2px 5px #0006;font:800 15px/1 Mulish,sans-serif}.pin b{transform:rotate(45deg)}
+.pin.night{background:var(--rose)}.pin.rest{background:var(--leaf)}
+.leaflet-popup-content{font:16px/1.45 Mulish,sans-serif;margin:12px 14px}.leaflet-popup-content-wrapper{border-radius:12px;color:var(--ink)}
+.ckdot{width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid #fff}.me{width:20px;height:20px;border-radius:50%;background:#1f6fe0;border:3px solid #fff;box-shadow:0 0 0 2px #1f6fe0}
+#ckform{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}#ckform input{font:17px Mulish,sans-serif;min-height:46px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);width:min(100%,240px)}
+.day{border-top:2px solid var(--ink);padding:26px 0 30px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:8px 36px}
+.day header{align-self:start;position:sticky;top:64px}.day header .d{font-weight:800;color:var(--rose)}.day header h3{font-size:27px;margin:2px 0 8px}
+.day.today{background:linear-gradient(90deg,var(--bloom),transparent);box-shadow:-16px 0 0 var(--bloom)}
+.wx{margin-top:12px;font-size:15px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:0 18px;padding-bottom:20px}.tl li:last-child{padding-bottom:0}
+.tl time{font-weight:800;text-align:right;white-space:nowrap;color:var(--mute);padding-top:2px}.tl p{max-width:62ch}
+.tl .falls h3{color:var(--water)}.tl .falls h3::before{content:"";display:inline-block;width:13px;height:17px;margin-right:9px;background:var(--water);clip-path:path("M6.5 0Q13 8.500 13 11.500a6.500 5.500 0 0 1-13 0Q0 8.500 6.500 0z")}
+.note{background:var(--bloom);border-radius:12px;padding:12px 16px;margin-top:10px;max-width:66ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:34px 48px}.two ul{margin:8px 0 0;padding-left:20px}.two li{margin-bottom:8px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 16px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-size:15px;color:var(--mute)}
+footer{padding:24px 0 44px;color:var(--mute);font-size:15px}
+@media(max-width:760px){.hero{height:560px}.hero svg{top:auto;height:310px}.now{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr)}.day header{position:static;margin-bottom:12px}.tl li{grid-template-columns:70px minmax(0,1fr);gap:0 12px}.tl time{font-size:15px}#map{height:56vh}nav a{padding:12px 9px}.seg{width:100%}.seg button{flex:1;padding:0 2px;font-size:14px}
+ #food thead{display:none}#food tr{display:block;padding:12px 0;border-bottom:1px solid var(--rule)}#food td{display:block;border:0;padding:0}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.fall{animation:fall 1.6s linear infinite}@keyframes fall{to{stroke-dashoffset:-60}}}
+</style>
+</head>
+<body>
+<div id="practice" hidden><div class="wrap">Practice mode: this page is pretending it’s <span id="ptime"></span>.</div></div>
+<header class="hero"><svg viewBox="0 0 1200 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+ <defs><filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="4" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="30" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.500 1.050"/><feComposite in2="d" operator="in" result="p"/><feMerge><feMergeNode in="d"/><feMergeNode in="p"/></feMerge></filter></defs>
+ <g filter="url(#w)"><path d="M-30 330q200-110 420-40t420-60 420 30v340H-30z" fill="#a9bfd0"/><path d="M-30 400q240-90 480-20t780-90v320H-30z" fill="#9cc3a4"/>
+ <path d="M650 250q120-50 180-28l14 330H560q30-190 90-302z" fill="#6d9a72"/><path d="M968 220q130-30 270 30v340H930z" fill="#5d8f70"/>
+ <path d="M822 214q80-24 152 0l-8 60 22 90-10 170H806l4-180 20-80z" fill="#eaf6f7"/><path d="M-30 480q320-50 640-14t630-10v140H-30z" fill="#7db4bd"/><path d="M-30 512q200-60 420-16l120 80H-30z" fill="#76a463"/></g>
+ <g fill="none" stroke="#7fb9c5" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 26" opacity=".8"><path class="fall" d="M846 230q-6 60-14 120t-8 150"/><path class="fall" d="M880 224q0 80-6 140t0 150"/><path class="fall" d="M914 226q4 70 4 130t6 150"/><path class="fall" d="M946 232q2 70 14 130t0 140"/></g>
+ <g filter="url(#w)"><g fill="#d778a6"><circle cx="690" cy="452" r="30"/><circle cx="730" cy="478" r="24"/><circle cx="1080" cy="430" r="34"/><circle cx="1128" cy="462" r="26"/><circle cx="1040" cy="474" r="20"/></g><g fill="#f0c64f"><circle cx="70" cy="520" r="12"/><circle cx="130" cy="534" r="10"/><circle cx="240" cy="524" r="12"/><circle cx="330" cy="540" r="9"/></g></g></svg>
+ <div class="wrap"><h1>Spring Waterfalls</h1><p>Six waterfalls, three mountain towns and a night in Asheville. Wednesday, May 5 to Sunday, May 9.</p></div></header>
+<nav aria-label="Page"><div class="wrap"><a href="#now">Now</a><a href="#mapsec">Map</a><a href="#days">Five days</a><a href="#eat">Food</a><a href="#ready">Before you go</a></div></nav>
+
+<section id="now" class="wrap"><div class="now">
+ <div class="clock"><div class="big" id="c1"></div><dl id="c2"></dl><label id="cl"><span id="cll"></span> <input type="time" id="left"> <button id="lreset" hidden>Back to plan</button></label></div>
+ <div class="panel"><h2>How the rivers are running</h2><p class="small">Live gauges near the falls. More water means bigger falls and slicker rocks.</p><dl class="flow" id="flow"></dl><p class="small" id="flownote" style="margin-top:10px"></p></div>
+ <div class="panel" id="road" aria-live="polite"></div>
+</div></section>
+
+<section id="mapsec" class="wrap tight"><h2>The loop</h2>
+ <div id="map" role="region" aria-label="Route map"></div><p id="mapmsg" aria-live="polite"></p>
+ <div class="bar"><button class="btn go" id="b-check" hidden>Check in</button><button class="btn" id="b-me" aria-pressed="false">Show where I am</button><button class="btn" id="b-flow" aria-pressed="false">Traffic colors</button>
+  <div class="seg" role="group" aria-label="Zoom to" id="zoom"></div></div>
+ <form id="ckform" hidden><input id="ck-note" maxlength="140" aria-label="Note, optional" placeholder="Note, optional" autocomplete="off"><input id="ck-code" aria-label="Check-in code" placeholder="Check-in code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn go" id="ck-send">Send check-in</button><button type="button" class="btn" id="ck-cancel">Cancel</button><span id="ck-msg" aria-live="polite"></span></form>
+ <p id="seen" class="small" style="margin-top:12px"></p></section>
+
+<section id="days" class="wrap tight"><h2>Five days</h2><p class="lead">Times are a plan, not a schedule to keep. Wednesday is the only long haul; everything after it has room to linger.</p><div id="dl"></div></section>
+
+<section id="eat" class="wrap tight"><h2>Good food, gluten-free</h2>
+ <p class="lead">Every town on the loop has gluten-free choices. Menus and hours change, so a quick call the week before is worth it.</p>
+ <table id="food"><thead><tr><th>Town</th><th>Where</th><th>Gluten-free notes</th></tr></thead><tbody>
+ <tr><td><b>Davis</b><br><span class="small">Wednesday dinner</span></td><td><b>Milo’s</b>, 454 William Ave, 304-259-5119. Dinner from 4:30 PM.<br><b>Sirianni’s</b> for pizza.</td><td>Milo’s has a gluten-free menu, with burgers and buns. Sirianni’s is listed for gluten-free pizza.</td></tr>
+ <tr><td><b>Thomas</b><br><span class="small">Thursday lunch</span></td><td><b>TipTop</b> for coffee and a bite. <b>Purple Fiddle</b> for lunch.</td><td>TipTop is listed with a gluten-free menu. Purple Fiddle has options, but one reviewer got sick from a wrap, so double-check the order.</td></tr>
+ <tr><td><b>Fayetteville</b><br><span class="small">Thursday and Friday</span></td><td><b>Secret Sandwich Society</b>, 103 Keller Ave, 304-574-4777.<br><b>Pies &amp; Pints</b>, 219 W Maple Ave.<br><b>Firecreek BBQ &amp; Steaks</b>, 301 Keller Ave.</td><td>Secret Sandwich has gluten-free bread; its fryer is shared. Pies &amp; Pints does gluten-free pizza. Ask Firecreek which sauces and sides are safe.</td></tr>
+ <tr><td><b>Asheville</b><br><span class="small">Saturday dinner, Sunday brunch</span></td><td><b>Posana</b>, 1 Biltmore Ave, 828-505-3969. Dinner from 5 PM.<br><b>Posana Biltmore Park</b>, 828-276-2021. Opens at 10 AM Sunday.</td><td>The kitchen is dedicated gluten-free, so everything on the menu is fair game. Reserve early for Mother’s Day weekend.</td></tr></tbody></table>
+ <div class="two" style="margin-top:34px"><div><h3>Breweries</h3><ul><li><b>Davis:</b> Stumptown Ales, 390 William Ave, and Big Timber, 737 William Ave. Stumptown leans hoppy.</li><li><b>Thomas:</b> Mountain State Brewing, for beer and wood-fired pizza.</li><li><b>Fayetteville:</b> Bridge Brew Works, 335 Nick Rahall Greenway, and Freefolk’s taproom on Court Street.</li><li><b>Mills River:</b> Sierra Nevada, 100 Sierra Nevada Way. Listed as open 11 AM to 10 PM on Saturdays, walk-ins welcome.</li><li><b>Asheville:</b> The South Slope packs several into a few blocks. Start with Burial, 40 Collier Ave, and Green Man, 27 Buxton Ave. Burial can have a wait on Saturdays.</li></ul></div>
+ <div><h3>Coffee</h3><ul><li><b>Davis:</b> Trailhead Coffee.</li><li><b>Thomas:</b> TipTop.</li><li><b>Fayetteville:</b> Range Finder Coffee and Wood Iron Eatery, both on Court Street.</li></ul></div></div></section>
+
+<section id="ready" class="wrap tight"><div class="two"><div><h2>Check in April</h2><ul>
+ <li><b>Glade Creek Road.</b> The park says it’s closed through March 2027. If it hasn’t reopened, skip Glade Creek Falls. <a href="https://www.nps.gov/neri/planyourvisit/road-and-trail-closures.htm">Park closures</a>, 304-465-0508.</li>
+ <li><b>Reservations.</b> Sunday, May 9 is Mother’s Day. Book Asheville and Sunday brunch early.</li>
+ <li><b>Hours.</b> Small-town cafés and taprooms often close midweek. Call the ones you care about.</li>
+ <li><b>I-40 west of Asheville</b> is one lane each way through the Pigeon River Gorge until about 2029. Check <a href="https://drivenc.gov/">DriveNC</a> on Sunday morning.</li></ul></div>
+ <div><h2>Pack</h2><ul><li>Hiking shoes with grip, and a dry pair for the car.</li><li>Rain shells and a warm layer. Davis sits above 3,000 feet and May mornings are cold.</li><li>A small cooler: gluten-free snacks, plus a picnic for Friday’s loop.</li><li>Offline maps. Signal drops around Babcock, Glade Creek and Canaan Valley.</li><li>Full tank before Davis, and again before Friday’s loop.</li></ul></div></div></section>
+<footer class="wrap">All times are Eastern. Drive times are estimates. Live maps: <a href="https://wv511.org/">WV 511</a>, <a href="https://drivenc.gov/">DriveNC</a>, <a href="https://smartway.tn.gov/">Tennessee SmartWay</a>, <a href="https://goky.ky.gov/">GoKY</a>. Not affiliated with any place named here.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script><script src="traffic-key.js"></script><script src="app.js"></script>
+</body>
+</html>
