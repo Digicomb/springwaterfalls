@@ -69,7 +69,8 @@ const TX={
   {w:0,t:'Morning stop near Lexington',p:'Fifteen minutes to stretch.'},
   {w:1,t:'Early lunch and gas near Charleston',p:'Fill the tank here so you reach Davis with plenty. Then I-79 north.'},
   {w:2,t:'Valley Falls State Park',p:'The Tygart Valley River drops over wide sandstone ledges. The falls are a short walk from the parking lot, down one steep bit. Free, open 7 AM to sunset. Rocks are slick after rain.',q:'Valley Falls State Park, Fairmont, WV',ph:'304-367-2719',g:'03057000'},
-  {w:'end',t:'Arrive in Davis',p:'Check in and walk William Avenue.',q:'Davis, WV 26260'},
+  {w:'end',t:'Arrive in Davis',p:'William Avenue is the main street.',q:'Davis, WV 26260'},
+  {w:'4:15 PM',t:'Hotel check-in',p:'One night here. Drop the bags, freshen up and set out headlamps and warm layers for sunset.'},
   {w:'5:00 PM',t:'Dinner in Davis',p:'',pl:[['Milo’s','454 William Ave. Dinner from 4:30 PM. Gluten-free menu, with burgers and buns.','Milo’s Cafe and Restaurant, 454 William Ave, Davis, WV','304-259-5119'],['Sirianni’s','The backup. Listed for gluten-free pizza.','Sirianni’s Cafe, Davis, WV','']]},
   {w:'6:15 PM',t:'A beer before sunset',p:'',pl:[['Stumptown Ales','390 William Ave. Hoppy beers. Listed as open 5 to 9 PM on Wednesdays.','Stumptown Ales, 390 William Ave, Davis, WV','304-259-5570']]},
   {w:'7:15 PM',k:'sunset',t:'Sunset at Lindy Point',p:'The sun sets at 8:15 over Blackwater Canyon, with rock pillars in the foreground. About 20 minutes’ drive, then under a mile of walking round trip. Stay 20 minutes after for the best color, and bring headlamps.',q:'Lindy Point Overlook, Davis, WV'},
@@ -78,11 +79,12 @@ const TX={
  thu:{t:'Blackwater, Elakala and Thomas',p:'Two waterfalls before lunch, an artsy little town, then south through the mountains.',r:[
   {w:'4:45 AM',k:'sunrise',t:'Sunrise at Bear Rocks, if you’re up for it',p:'Sunrise is 6:14, over ridge after ridge from Dolly Sods. The best sunrise of the trip, but over an hour each way on dark, rough road. Skip it if Wednesday wore you out.',n:'<b>Meteor bonus:</b> the Eta Aquariid shower peaks this morning with no moon. Leave by 3 AM to catch some before dawn.',q:'Bear Rocks Preserve, Dolly Sods, WV'},
   {w:'8:00 AM',t:'Coffee and breakfast in Davis',p:'',pl:[['Trailhead Coffee','On William Avenue.','Trailhead Coffee, William Ave, Davis, WV','']]},
-  {w:'go',t:'Leave Davis',p:'Fill the tank first. The park is ten minutes away.'},
+  {w:'go',t:'Leave Davis',p:'Check out of the hotel and fill the tank. The park is ten minutes away.'},
   {w:0,t:'Blackwater Falls and Elakala Falls',p:'Blackwater is a 57-foot drop in amber water, with 200-plus steps down to it, or the short paved Gentle Trail to an overlook. Elakala tumbles under a wooden footbridge near the lodge. If clouds hid Lindy Point on Wednesday, try it again here.',q:'Blackwater Falls State Park, Davis, WV',g:'03066000'},
   {w:1,t:'Lunch and galleries in Thomas',p:'Shops and galleries line the main street.',pl:[['TipTop','Coffee and a bite. Listed with a gluten-free menu, open from 8 AM to about 5 PM.','TipTop, Thomas, WV',''],['Purple Fiddle','Lunch. Has gluten-free options, but one reviewer got sick from a wrap, so double-check the order.','The Purple Fiddle, Thomas, WV',''],['Mountain State Brewing','1 Nelson Blvd. Beer and wood-fired pizza.','Mountain State Brewing, 1 Nelson Blvd, Thomas, WV','']]},
   {w:2,t:'Elkins break',p:'Gas and a stretch before the last two and a half hours.'},
-  {w:'end',t:'Arrive in Fayetteville',p:'Three nights here. Unpack and wander Court Street.',q:'Fayetteville, WV 25840'},
+  {w:'end',t:'Arrive in Fayetteville',p:'Court Street is the heart of town.',q:'Fayetteville, WV 25840'},
+  {w:'5:00 PM',t:'Hotel check-in',p:'Three nights here, so unpack properly. If you’re running late, eat first and check in after dinner.'},
   {w:'5:45 PM',t:'Dinner in Fayetteville',p:'',pl:[['Secret Sandwich Society','103 Keller Ave. Gluten-free bread; the fryer is shared. Closes 8 or 9 PM on weeknights.','Secret Sandwich Society, 103 Keller Ave, Fayetteville, WV','304-574-4777']]},
   {w:'7:30 PM',k:'sunset',t:'Sunset at the New River Gorge Bridge',p:'Sunset is 8:20. The Canyon Rim overlook is about ten minutes from town and an easy walk. Check the parking lot’s closing time when you arrive.',q:'Canyon Rim Visitor Center, Lansing, WV'},
   {w:'9:15 PM',t:'A beer after sunset',p:'',pl:[['Southside Junction Tap House','101 S Court St. Eighteen rotating drafts. Listings put closing at 10 or 11 PM.','Southside Junction Tap House, 101 S Court St, Fayetteville, WV','304-574-2222']]},
@@ -112,7 +114,7 @@ const TX={
   {w:'Night',k:'moon',t:'Last night in town',p:'',pl:[['Charlie’s Pub','190 S Court St. Listed as open until 2 AM on Saturdays, with free pool. 21 and over.','Charlie’s Pub, 190 S Court St, Fayetteville, WV','304-900-5064'],['Southside Junction Tap House','101 S Court St. Listings put closing at 10 or 11 PM, so go straight there.','Southside Junction Tap House, 101 S Court St, Fayetteville, WV','304-574-2222']]}]},
  sun:{t:'Brunch, then home',p:'Mother’s Day. Brunch first, then about five hours home.',r:[
   {w:'8:30 AM',t:'Mother’s Day brunch',p:'It may be busy, so arrive early.',pl:[['Cathedral Cafe','134 S Court St. Open 8 AM to 3 PM on Sundays. Gluten-free bread reported, with canned and bottled beer and local ciders.','Cathedral Cafe, 134 S Court St, Fayetteville, WV','304-574-0202'],['Patsy’s at Hill Hall','135 High St. Brunch from 8 AM, with the local Old School Ale. Go here if you skipped it Saturday.','Patsy’s, Hill Hall Hotel, 135 High St, Fayetteville, WV','304-900-5039']]},
-  {w:'go',t:'Leave Fayetteville',p:'Route 16 and US 60, past Cathedral Falls once more, then I-64 west from Charleston. To skip the curves, take US 19 and I-77 instead, which has tolls.'},
+  {w:'go',t:'Leave Fayetteville',p:'Check out of the hotel. Take Route 16 and US 60, past Cathedral Falls once more, then I-64 west from Charleston. To skip the curves, take US 19 and I-77 instead, which has tolls.'},
   {w:0,t:'Gas and stretch near Huntington',p:'Last stop before Kentucky.'},
   {w:1,t:'Break near Mount Sterling',p:'Last stretch before Lexington.'},
   {w:'end',t:'Louisville',p:'Home with the afternoon to spare.'}]}};
